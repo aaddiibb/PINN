@@ -29,15 +29,6 @@ So even if the measurements are noisy, the model should still learn a realistic 
 
 ---
 
-## 3. Physics Intuition (No Heavy Math)
-When you throw a ball upward:
-
-- It starts moving up quickly
-- Gravity slows it down
-- It reaches a peak
-- Then it falls back down
-
-So the height curve is smooth and arch-shaped.
 
 In this notebook, the exact motion rule used to generate reference data is:
 
@@ -60,8 +51,6 @@ dh/dt = v0 - g*t
 This helps the network respect motion dynamics, not just memorize noisy points.
 
 ---
-
-## 4. Step-by-Step Code Walkthrough
 
 ### 4.1 Data Generation (Exact + Noisy)
 The notebook first creates synthetic data:
@@ -178,112 +167,11 @@ This usually improves stability and generalization.
 
 ---
 
-## 6. Conceptual Diagram (Text-Based)
-```text
-            +------------------+
-Time t ----> |   Neural Net     | ----> Predicted h(t)
-            +------------------+
-                     |\
-                     | \__ Data Loss (match noisy measurements)
-                     |
-                     \____ Physics Loss (match gravity dynamics)
-                      \
-                       \___ IC Loss (enforce h(0) = h0)
 
-All losses combine -> total loss -> optimizer updates network
-```
 
----
 
-## 7. Expected Output
-During training, you will see logs like:
 
-```text
-Epoch 200/2000, Total Loss = ..., Data Loss = ..., ODE Loss = ..., IC Loss = ...
-```
 
-At the end, you should see a plot where:
-
-- Red points are noisy observations
-- Black dashed line is exact physical trajectory
-- Blue line is PINN prediction
-
-A good result means:
-
-- Blue line is smooth
-- Blue line follows the black dashed trend
-- Blue line does not chase every noisy red point
-
----
-
-## 8. Common Mistakes and How to Fix Them
-
-### Mistake 1: Overfitting noisy data
-Symptom:
-
-- Prediction bends too much to pass through noisy points
-- Poor physical smoothness
-
-Fix ideas:
-
-- Decrease `lambda_data`
-- Increase `lambda_ode` and/or `lambda_ic`
-- Reduce model size (fewer hidden units/layers)
-- Use robust loss (for example, Huber loss) instead of plain MSE
-- Add regularization (for example, weight decay)
-
-### Mistake 2: Physics loss not working
-Symptom:
-
-- Training runs, but physics term does not improve
-
-Fix ideas:
-
-- Ensure time tensor used for physics has `requires_grad=True`
-- Ensure derivative helper uses `create_graph=True`
-
-### Mistake 3: Model predicts wrong initial value
-Symptom:
-
-- Curve starts at wrong height
-
-Fix ideas:
-
-- Increase initial condition loss weight `lambda_ic`
-- Verify `h0` value is correct
-
-### Mistake 4: `model` is not defined
-Symptom:
-
-- Error before optimizer creation
-
-Fix ideas:
-
-- Instantiate the model before `torch.optim.Adam(...)`
-
-### Mistake 5: Loss weights are unbalanced
-Symptom:
-
-- One loss dominates and others become ineffective
-
-Fix ideas:
-
-- Tune `lambda_data`, `lambda_ode`, `lambda_ic` gradually
-- Track all components in logs, not only total loss
-
----
-
-## 9. How to Run
-This project is in a notebook:
-
-1. Open [f.ipynb](f.ipynb)
-2. Run Cell 1
-3. Inspect training logs and final plot
-4. Tune noise level, model size, and loss weights to see behavior changes
-
----
-
-## 10. Quick Beginner Summary
 If you are new, remember this simple idea:
 
 - A regular neural net learns from examples.
